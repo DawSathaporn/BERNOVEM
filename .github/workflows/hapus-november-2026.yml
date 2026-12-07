@@ -1,0 +1,64 @@
+
+name: Hapus BN November 2026
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  delete-files:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hapus BN01-BN30 November 2026
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          set -e
+
+          REPO="DawSathaporn/BERNOVEM"
+          BRANCH="main"
+          DELETED=0
+          MISSING=0
+
+          echo "=================================="
+          echo "HAPUS BN NOVEMBER 2026"
+          echo "Repository: $REPO"
+          echo "Branch: $BRANCH"
+          echo "=================================="
+
+          for i in $(seq -w 1 30); do
+            FILE="BN${i}NOVEMBER2026"
+
+            echo ""
+            echo "Memproses: $FILE"
+
+            SHA=$(gh api \
+              "repos/$REPO/contents/$FILE?ref=$BRANCH" \
+              --jq '.sha' 2>/dev/null || true)
+
+            if [ -z "$SHA" ] || [ "$SHA" = "null" ]; then
+              echo "Tidak ditemukan: $FILE"
+              MISSING=$((MISSING + 1))
+              continue
+            fi
+
+            gh api \
+              --method DELETE \
+              "repos/$REPO/contents/$FILE" \
+              -f message="Hapus $FILE" \
+              -f sha="$SHA" \
+              -f branch="$BRANCH"
+
+            echo "BERHASIL: $FILE"
+            DELETED=$((DELETED + 1))
+          done
+
+          echo ""
+          echo "=================================="
+          echo "PROSES SELESAI"
+          echo "Berhasil dihapus: $DELETED"
+          echo "Tidak ditemukan: $MISSING"
+          echo "=================================="
